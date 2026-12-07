@@ -80,12 +80,9 @@ function fillOptions(select, options, selection) {
   if ([...select.options].some(option => option.value === selection)) select.value = selection;
 }
 
-function renderGroup(group) {
-  const section = createElement('section', '', 'catalog-group');
-  const caption = [levelLabels.get(group.level), group.area].filter(Boolean).join(' · ');
-  const heading = createElement('h2', topicTitle(group.subject));
-  const list = createElement('ul');
-  for (const item of group.items) {
+function renderFiles(items) {
+  const list = createElement('ul', '', 'catalog-files');
+  for (const item of items) {
     const row = createElement('li');
     const anchor = createElement('a', item.title);
     anchor.href = item.href;
@@ -93,8 +90,36 @@ function renderGroup(group) {
     if (item.description) row.append(createElement('p', item.description, 'resource-detail'));
     list.append(row);
   }
-  section.append(createElement('p', caption, 'eyebrow'), heading, list);
-  return section;
+  return list;
+}
+
+function renderGroup(group, open) {
+  const details = createElement('details', '', 'catalog-group');
+  const summary = createElement('summary');
+  const count = group.items.length;
+  summary.append(
+    createElement('span', topicTitle(group.subject)),
+    createElement('span', count === 1 ? '1 risorsa' : count + ' risorse', 'catalog-toggle')
+  );
+  details.open = open;
+  details.append(summary, renderFiles(group.items));
+  return details;
+}
+
+function renderAreas(groups, open) {
+  const sections = new Map();
+  for (const group of groups.values()) {
+    const key = [group.level, group.area].join('/');
+    if (!sections.has(key)) {
+      const section = createElement('section', '', 'catalog-area');
+      const levelName = levelLabels.get(group.level);
+      if (group.area) section.append(createElement('p', levelName, 'eyebrow'));
+      section.append(createElement('h2', group.area || levelName));
+      sections.set(key, section);
+    }
+    sections.get(key).append(renderGroup(group, open));
+  }
+  return [...sections.values()];
 }
 
 function showResults(items) {
@@ -119,7 +144,10 @@ function showResults(items) {
     showNotice('Non ci sono risultati per questa ricerca. Prova con un altro termine o cambia i filtri.');
     return;
   }
-  results.replaceChildren(...Array.from(groups.values(), renderGroup));
+  const content = hasCourse
+    ? [renderFiles([...groups.values()].flatMap(group => group.items))]
+    : renderAreas(groups, terms.length > 0 || Boolean(kind.value) || groups.size === 1);
+  results.replaceChildren(...content);
 }
 
 function showCourse(items) {
@@ -145,6 +173,7 @@ function showCourse(items) {
 
   document.querySelector('#level-filter').hidden = true;
   document.querySelector('#subject-filter').hidden = true;
+  controls.classList.add('is-course');
   activateFilters(candidates.filter(item => sameName(item.subject, match)));
 }
 
