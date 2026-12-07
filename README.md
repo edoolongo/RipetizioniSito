@@ -1,79 +1,61 @@
-# RipetizioniSito
+# Ripetizioni di Edoardo Longo
 
-Sito statico per presentare lezioni private di matematica e fisica a Verona e online. Il progetto non usa un backend: può essere pubblicato direttamente con GitHub Pages.
+Sito statico per presentare le lezioni di matematica, fisica e programmazione a Verona e online e condividere materiale didattico pubblico.
 
-## Struttura del progetto
+## Struttura
 
-```text
-.
-├── index.html                # Home: servizi, livelli, materie e contatti
-├── materiale.html            # Pagina del materiale di un singolo corso
-├── condizioni.html           # Condizioni del servizio
-├── privacy.html              # Informativa privacy
-├── assets/
-│   ├── css/
-│   │   ├── style.css         # Stili principali
-│   │   ├── overrides.css     # Personalizzazioni e correzioni
-│   │   ├── booking.css       # Stili del modulo di contatto
-│   │   ├── material-files.css # Stili della pagina dei materiali
-│   │   └── why-mobile.css    # Adattamenti per schermi piccoli
-│   └── js/
-│       ├── main.js           # Interazioni della home e modulo WhatsApp
-│       └── materiale.js      # Catalogo corsi e caricamento dei PDF
-└── materiale-pubblico/       # Materiale accessibile pubblicamente
-    ├── medie/                # Una sottocartella per ogni materia
-    ├── superiori/            # Due sezioni: Matematica e Fisica
-    │   ├── Matematica/
-    │   │   ├── Algebra/
-    │   │   ├── Analisi/
-    │   │   └── ...
-    │   └── Fisica/
-    └── universita/           # Una sottocartella per ogni materia
-```
+| File | Funzione |
+| --- | --- |
+| `index.html` | Presentazione, materie e livelli, metodo, domande frequenti e contatti |
+| `materiale.html` | Catalogo consultabile con ricerca e filtri |
+| `privacy.html`, `cookie.html`, `condizioni.html` | Informative e modalità delle lezioni |
+| `esterno.html` | Pagina di passaggio per WhatsApp e per i quiz presenti nel catalogo |
+| `404.html` | Pagina di errore per il percorso GitHub Pages del progetto |
+| `assets/css/style.css` | Stili condivisi, compreso il tema scuro secondo la preferenza del sistema |
+| `materiale-pubblico/`, `catalogo.json`, `generate-catalog.js` | Materiali pubblici, indice e generatore |
 
-## Catalogo statico delle materie
+## Anteprima e pubblicazione
 
-La home e la pagina del materiale leggono `catalogo.json`, generato dal repository locale. Questo evita chiamate runtime alle API GitHub, elimina il rischio di rate limit e migliora i tempi di caricamento.
+Con Python 3, dalla cartella del repository esegui `python3 -m http.server 8000` e apri [l’anteprima locale](http://localhost:8000). Il catalogo richiede HTTP per leggere il file JSON e caricare i moduli JavaScript.
 
-Dopo aver aggiunto o rimosso materiale, rigenera il catalogo con:
+Il sito usa URL relativi per funzionare come sito progetto su GitHub Pages. Se cambia il dominio o il nome del repository, aggiorna gli URL canonici, Open Graph, la sitemap, il riferimento in `robots.txt` e i percorsi assoluti in `404.html`.
+
+Quando aggiungi o rimuovi materiali, rigenera `catalogo.json` con Node.js 20 o successivo e includilo nello stesso commit:
 
 ```sh
 node generate-catalog.js
 ```
 
-Il workflow `.github/workflows/generate-catalog.yml` lo esegue automaticamente su GitHub quando cambia `materiale-pubblico/`. Se lavori in locale e hai Node.js installato, puoi eseguire lo stesso comando prima del push.
+Il workflow esistente può aggiornare il catalogo su GitHub. Se Pages pubblica da un branch, i commit inviati con `GITHUB_TOKEN` non avviano una nuova pubblicazione. [Documentazione di GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site#troubleshooting-publishing-from-a-branch)
 
-### Quiz
+## Organizzazione dei materiali
 
-Per associare un quiz a una materia, aggiungi nella cartella della materia un file chiamato `quiz.txt` oppure `quiz-nome.txt`:
+- Per le superiori usa `materiale-pubblico/superiori/Matematica/<argomento>/` o `materiale-pubblico/superiori/Fisica/<argomento>/`.
+- Per medie e università usa `materiale-pubblico/<livello>/<argomento>/`.
+- I PDF dentro `teoria/` o `esercizi/` vengono classificati automaticamente. I PDF direttamente nella cartella dell’argomento compaiono tra le altre schede.
+- L’elenco delle lezioni si aggiorna in `index.html`, indipendentemente dai PDF disponibili.
+
+Per aggiungere un quiz, salva un file `quiz.txt` o `quiz-nome.txt` nella cartella dell’argomento. Titolo e link HTTPS sono obbligatori. Prima di pubblicarlo, verifica il servizio esterno, l’informativa e i dati che richiede.
 
 ```text
-Titolo: Dinamica - verifica rapida
-Descrizione: Test interattivo sui principi della dinamica.
+Titolo: Ripasso di dinamica
+Descrizione: Verifica sui principi della dinamica.
 Domande: 10
 Tempo: 10 minuti
-Feedback: Mostra il punteggio immediato alla fine
-Link: https://forms.google.com/...
+Feedback: Punteggio al termine
+Link: https://esempio.it/quiz
 ```
 
-Il generatore inserisce i metadati nella chiave `quizzes` di `catalogo.json`; la pagina del materiale mostra automaticamente la card solo per la materia associata.
+I file nel repository pubblico, compresi quelli non indicizzati nel catalogo e quelli rimossi dalla versione corrente, possono essere accessibili nella cronologia Git. Carica solo materiale che puoi condividere pubblicamente. Per soluzioni riservate, consegne o dati di studenti usa uno spazio separato con accesso autenticato.
 
-Per aggiungere una materia, crea una cartella con il nome che vuoi visualizzare, ad esempio:
+## Contatti e informazioni sul sito
 
-```text
-materiale-pubblico/superiori/Matematica/nuova materia/
-├── teoria/
-└── esercizi/
-```
+Il pulsante email apre una bozza nel programma di posta del visitatore. WhatsApp si apre dalla pagina di passaggio. Per modificare i recapiti, aggiorna insieme la home, `privacy.html`, `condizioni.html`, `esterno.html` e `assets/js/esterno.js`.
 
-Dopo il push su GitHub, `nuova materia` comparirà automaticamente nella sezione Matematica. Per una materia di fisica usa invece `materiale-pubblico/superiori/Fisica/nuova materia/`. Non devi modificare `index.html` o aggiungere link manualmente. La pagina `materiale.html` riceve livello, area e materia nell'URL, poi `assets/js/materiale.js` cerca i file e li divide tra `teoria/` ed `esercizi/`.
+Prima di pubblicare, conferma che l’informativa rispecchi la gestione reale di email, messaggi, tempi di conservazione ed eventuali piattaforme usate per le lezioni. Verifica gli obblighi informativi e fiscali applicabili alla tua attività. Se aggiungi strumenti di analisi, moduli, mappe o altri servizi integrati, rivaluta trattamento dei dati e consenso prima di attivarli.
 
-Per aggiungere una risorsa pubblica, inserisci il PDF nella sottocartella corretta e fai un nuovo commit. I file `.DS_Store` sono esclusi tramite `.gitignore` e vengono comunque filtrati dal catalogo.
+Prima di aggiungere prenotazioni vincolanti, pagamenti o funzioni commerciali, consulta le [condizioni di GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits#usage-limits). Se il nuovo flusso conclude contratti a distanza con consumatori tramite un’interfaccia online, verifica anche la funzione di recesso richiesta dall’[articolo 54-bis del Codice del consumo](https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2005-09-06;206~art54bis).
 
-## Materiale riservato
+## Licenze
 
-GitHub Pages è un servizio statico e non protegge file o pagine. Non inserire soluzioni, dati personali o materiale riservato in questo repository pubblico. Per questi contenuti usa un servizio con autenticazione o uno spazio privato separato.
-
-## Licenza
-
-Consulta il file `LICENSE` prima di riutilizzare il codice o i contenuti del progetto. Pubblica solo materiale didattico di cui possiedi i diritti o per cui hai ricevuto autorizzazione.
+Il codice è distribuito con [licenza MIT](LICENSE). I font locali hanno una [licenza SIL Open Font License](assets/fonts/OFL.txt). Verifica la titolarità e le autorizzazioni per i materiali didattici prima di pubblicarli o riutilizzarli.
